@@ -1,73 +1,62 @@
-# Image Classification Web Application
+# Image Classification With API
 
-This project is a web-based image classification application built using Python, Streamlit, and TensorFlow. It allows users to upload an image via a simple web interface and uses a pre-trained deep learning model to predict the category of the image.
+Lightweight recycling-identifier web application pairing a **Flask REST API backend** (`backend.py`) with a **browser frontend** (`index.html`), powered by the **Nyckel** classification API.
 
-The model appears to be trained on the CIFAR-10 dataset, capable of recognizing classes such as airplanes, automobiles, birds, cats, deer, dogs, frogs, horses, ships, and trucks.
+## Overview
 
-## ✨ Features
+This project accepts an image URL from the browser UI, authenticates with Nyckel via OAuth2 `client_credentials`, forwards the image for recycling classification, and returns the prediction JSON to the frontend with CORS enabled.
 
-* **User-Friendly Interface:** Built with Streamlit for easy image uploading and interaction.
-* **Deep Learning Backend:** Utilizes a pre-trained TensorFlow/Keras model (`Image_classify.keras`) for accurate predictions.
-* **Instant Classification:** Provides immediate feedback on uploaded images.
-* **Research Notebook Included:** Includes the Jupyter notebook (`research.ipynb`) used for training the model.
+## Request Flow
 
-## 🛠️ Technologies Used
+```mermaid
+flowchart LR
+    U[Browser UI<br/>index.html] -->|POST /invoke<br/>image_url| B[Flask Backend<br/>backend.py]
+    B -->|client_credentials| T[Nyckel OAuth<br/>/connect/token]
+    T -->|Bearer Token| B
+    B -->|POST image URL| N[Nyckel Invoke API<br/>recycling-identifier]
+    N -->|JSON Prediction| B
+    B -->|Response| U
+```
 
-* [Python](https://www.python.org/)
-* [Streamlit](https://streamlit.io/) - For building the web application interface.
-* [TensorFlow / Keras](https://www.tensorflow.org/) - For loading and running the deep learning model.
-* [Pillow (PIL)](https://python-pillow.org/) - For image processing.
-* [NumPy](https://numpy.org/) - For numerical operations on image data.
-* [Nyckel](https://www.nyckel.com/) - for api
+1. User submits an image URL from `index.html`.
+2. `backend.py` exposes `POST /invoke` and validates the `image_url` field.
+3. `get_access_token()` requests a short-lived Bearer token from Nyckel's token endpoint.
+4. Backend calls `https://www.nyckel.com/v1/functions/recycling-identifier/invoke` and returns the JSON response to the UI.
+5. `GET /` acts as a simple health check (`"Backend is running!"`).
 
-## 📂 Project Structure
+## Repository Structure
 
-```bash
-├── Image_classify.keras  # The pre-trained Keras classification model
-├── app.py                # The main Streamlit application script
-├── requirements.txt      # List of Python dependencies listed required to run the app
-└── research.ipynb        # Jupyter notebook used for model training and development
+```text
+Image-Classification-With-API/
+├── backend.py          # Flask API server + Nyckel OAuth & invoke integration
+├── index.html          # Lightweight frontend UI
+├── requirements.txt    # Original dependency note (see setup below)
+└── README.md
+```
 
-🚀 Getting Started & Installation
-Follow these steps to set up and run the project locally on your machine.
+## Tech Stack
 
-Prerequisites
-Python 3.7 or higher installed.
+`Python` · `Flask` · `Flask-CORS` · `Requests` · `HTML` · `Nyckel API`
 
-Installation Steps
-Clone the repository:
+## How to Run
 
-Bash
+1. **Install runtime packages** (note: `requirements.txt` currently lists `python` and `nyckel`; install the packages imported by `backend.py` directly):
+   ```bash
+   pip install flask flask-cors requests
+   ```
+2. **Add your Nyckel credentials** in `backend.py` (`CLIENT_ID` and `CLIENT_SECRET`) — recommended: load them from environment variables rather than committing secrets.
+3. **Start the Flask server:**
+   ```bash
+   python backend.py
+   ```
+4. **Open `index.html`** in your browser and send an image URL to test `POST http://127.0.0.1:5000/invoke`.
 
-git clone [https://github.com/Sunny-Kumar-1/Image-Classification-With-API.git](https://github.com/Sunny-Kumar-1/Image-Classification-With-API.git)
-cd Image-Classification-With-API
-Create a virtual environment (Recommended):
+## API Endpoints
 
-Bash
+| Method | Path | Body | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | — | Health check (`"Backend is running!"`) |
+| `POST` | `/invoke` | `{"image_url": "https://..."}` | Authenticates with Nyckel and returns classification JSON |
 
-# For Windows
-python -m venv venv
-venv\Scripts\activate
-
-# For macOS/Linux
-python3 -m venv venv
-source venv/bin/activate
-Install dependencies: Install the required Python packages using requirements.txt:
-
-Bash
-
-pip install -r requirements.txt
-💡 Usage
-Once dependencies are installed, run the Streamlit application:
-
-Bash
-
-streamlit run app.py
-Streamlit will start a local web server and typically open your default web browser automatically to http://localhost:8501.
-
-Use the "Browse files" button on the web page to upload an image (JPG, PNG, or JPEG).
-
-The application will display the uploaded image and the model's predicted classification.
-
-👤 Author
-Sunny Kumar - GitHub Profile
+---
+<sub>Built by [Sunny Kumar](https://github.com/Sunny-Kumar-1) · Portfolio: [sunny-kumar-1.github.io](https://sunny-kumar-1.github.io)</sub>
